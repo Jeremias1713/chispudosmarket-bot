@@ -383,7 +383,11 @@ function officeSelectOptions(suggestions, selectedId, all = [], filter = '') {
   const fold = (text) => String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   const words = fold(filter).split(/\s+/).filter(Boolean)
   const matches = (o) => words.every((w) => fold(`${o.nombre} ${o.ciudad} ${o.estado} ${o.direccion}`).includes(w))
-  const option = (o, star) => `<option value="${esc(o.id)}"${String(o.id) === String(selectedId) ? ' selected' : ''}>${star ? '⭐ ' : ''}${esc(o.nombre)}${o.ciudad ? ` · ${esc(o.ciudad)}` : ''}</option>`
+  // DroPanas nombra las sedes distinto que la lista del bot (por ejemplo la de
+  // la Av. Michelena es "Valencia (Zona Industrial Norte)"): se muestra el
+  // comienzo de la direccion para reconocerla, y la busqueda tambien la mira.
+  const short = (text) => { const t = String(text || '').replace(/\s+/g, ' ').trim(); return t.length > 45 ? `${t.slice(0, 45)}…` : t }
+  const option = (o, star) => `<option value="${esc(o.id)}"${String(o.id) === String(selectedId) ? ' selected' : ''}>${star ? '⭐ ' : ''}${esc(o.nombre)}${o.ciudad ? ` · ${esc(o.ciudad)}` : ''}${o.direccion ? ` · ${esc(short(o.direccion))}` : ''}</option>`
   const parts = [`<option value="">${all.length ? '— Elige una oficina —' : 'Cargando oficinas…'}</option>`]
   const sugg = suggestions.filter(matches)
   if (sugg.length) parts.push(`<optgroup label="Sugeridas por el chat">${sugg.map((o) => option(o, true)).join('')}</optgroup>`)
