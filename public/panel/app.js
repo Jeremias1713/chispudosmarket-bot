@@ -512,31 +512,74 @@ function renderOrderQueue(data) {
 // Nada se sube solo: la persona revisa/corrige los datos del pedido aca mismo
 // y aprieta el boton. El pedido llega a DroPanas pendiente de aprobacion.
 let dropanasBarPhone = null
+let dropanasBarName = ''
+
+// El formulario del pedido se abre en un panel lateral (en el celular, a
+// pantalla completa) con su propio scroll y los botones siempre a la vista.
+// Antes se desplegaba dentro de la ficha del chat y tapaba los mensajes.
+function ensureDropanasDrawer() {
+  let drawer = $('dropanasDrawer')
+  if (drawer) return drawer
+  drawer = document.createElement('div')
+  drawer.id = 'dropanasDrawer'
+  drawer.className = 'dp-drawer'
+  drawer.hidden = true
+  drawer.innerHTML = `<div class="dp-drawer-backdrop" data-dp-close></div>
+    <aside class="dp-drawer-sheet" role="dialog" aria-modal="true" aria-labelledby="dpDrawerTitle">
+      <header class="dp-drawer-head">
+        <div class="dp-drawer-titles">
+          <h3 id="dpDrawerTitle">📦 Enviar a DroPanas</h3>
+          <span class="dp-drawer-sub" id="dpDrawerSub"></span>
+        </div>
+        <button class="dp-drawer-close" type="button" aria-label="Cerrar" data-dp-close>✕</button>
+      </header>
+      <div class="dp-drawer-body"><div class="dp-chat-order" id="dropanasPanel"></div></div>
+    </aside>`
+  document.body.appendChild(drawer)
+  drawer.addEventListener('click', (event) => {
+    if (event.target.closest('[data-dp-close]')) closeDropanasDrawer()
+  })
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !drawer.hidden) closeDropanasDrawer()
+  })
+  return drawer
+}
+
+function openDropanasDrawer() {
+  const drawer = ensureDropanasDrawer()
+  $('dpDrawerSub').textContent = [dropanasBarName, state.selectedPhone ? `…${String(state.selectedPhone).slice(-4)}` : ''].filter(Boolean).join(' · ')
+  drawer.hidden = false
+  document.body.classList.add('dp-drawer-open')
+  loadChatOrder()
+}
+
+function closeDropanasDrawer() {
+  const drawer = $('dropanasDrawer')
+  if (!drawer) return
+  drawer.hidden = true
+  document.body.classList.remove('dp-drawer-open')
+}
 
 function ensureDropanasBar() {
   let bar = $('dropanasBar')
   if (bar) return bar
+  ensureDropanasDrawer()
   bar = document.createElement('div')
   bar.id = 'dropanasBar'
   bar.className = 'followup-bar dropanas-bar'
   bar.innerHTML = `<span class="followup-info">Pedido en DroPanas</span>
-    <button class="btn btn-primary" id="dropanasOpenBtn" type="button">📦 Enviar a DroPanas</button>
-    <div class="dp-chat-order" id="dropanasPanel" hidden></div>`
+    <button class="btn btn-primary" id="dropanasOpenBtn" type="button">📦 Enviar a DroPanas</button>`
   $('chatTools').insertBefore(bar, $('memoryCard'))
-  $('dropanasOpenBtn').addEventListener('click', async () => {
-    const panel = $('dropanasPanel')
-    if (!panel.hidden) { panel.hidden = true; return }
-    panel.hidden = false
-    await loadChatOrder()
-  })
+  $('dropanasOpenBtn').addEventListener('click', openDropanasDrawer)
   return bar
 }
 
 function renderDropanasBar(conversation) {
   ensureDropanasBar()
+  dropanasBarName = conversation.card?.nombre || conversation.name || ''
   if (dropanasBarPhone !== conversation.phone) {
     dropanasBarPhone = conversation.phone
-    $('dropanasPanel').hidden = true
+    closeDropanasDrawer()
     $('dropanasPanel').innerHTML = ''
   }
 }
