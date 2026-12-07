@@ -21,6 +21,11 @@ const STAGES = [
   // mucho tiempo sin que el cliente vuelva a escribir, para no perderla de
   // vista.
   'escribir_mas_tarde',
+  // "recomprando": un cliente con el pedido anterior ya terminado (entregado o
+  // devuelto) escribe para volver a comprar. La pone el codigo (flow.js), no
+  // la IA (no esta en el prompt): antes el chat se quedaba en "entregado" y el
+  // negocio no se daba cuenta de que habia una venta nueva en curso.
+  'recomprando',
   'vendido',
   // "vendido_fecha_futura" es igual que "vendido" (pedido ya cerrado: todos
   // los datos, mensaje de cierre mandado) pero el negocio decidio a mano que

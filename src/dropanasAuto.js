@@ -160,7 +160,8 @@ function closeOrderPatch(session, row) {
 // pedido anterior hacian que maybeNotify* respondiera ya_avisado. Ahora, con
 // evidencia fuerte, si el pedido anterior termino (o el nuevo es el que subio
 // el bot para la recompra) se archiva el anterior y se sigue con el nuevo.
-const FINISHED_STAGES = ['entregado', 'devolucion'];
+// "recomprando": el pedido anterior ya termino y el cliente esta comprando otro.
+const FINISHED_STAGES = ['entregado', 'devolucion', 'recomprando'];
 
 function isNewOrderForSession(session, row) {
   if (row?.dropanasId && String(session?.dropanasOrder?.id || '') === String(row.dropanasId)) return true;
@@ -308,11 +309,13 @@ async function handleStatus(deps, row, st, results, acknowledged) {
   const ack = () => { if (row._pendingKey) acknowledged.push(row._pendingKey); };
   // Ya termino (o va de vuelta): no se toca y se confirma el evento. Un
   // "Devuelto" si se aplica sobre un entregado (devolucion tardia).
-  const finished = st.kind === 'returned'
+  // En "recomprando" los estados que llegan son del pedido ANTERIOR (ya
+  // terminado): no se toca la etapa, para no perder de vista la recompra.
+  const finished = currentStage === 'recomprando' || (st.kind === 'returned'
     ? currentStage === 'devolucion'
     : currentStage === 'devolucion'
       || (st.kind === 'delivered' && currentStage === 'entregado')
-      || (isOfficeKind(st.kind) && ['entregado', 'pendiente_devolucion'].includes(currentStage));
+      || (isOfficeKind(st.kind) && ['entregado', 'pendiente_devolucion'].includes(currentStage)));
   if (finished) {
     results.push({ orderId: row.dropanasId, phone, sent: false, reason: 'ya_finalizado' });
     ack();

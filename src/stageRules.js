@@ -54,7 +54,7 @@ function logisticRank(stage) {
 
 // Etapas puramente conversacionales, sin ningun avance logistico todavia:
 // el clasificador de IA las puede reevaluar libremente turno a turno.
-const NON_LOGISTIC_STAGES = ['nuevo', 'interesado', 'negociando', 'escribir_mas_tarde', 'necesita_atencion', 'perdido'];
+const NON_LOGISTIC_STAGES = ['nuevo', 'interesado', 'negociando', 'escribir_mas_tarde', 'recomprando', 'necesita_atencion', 'perdido'];
 
 // Decide si la reclasificacion automatica de un turno (classifier.js, que
 // relee TODA la conversacion cada vez y puede "malinterpretar" un mensaje
@@ -148,6 +148,18 @@ function lastUserText(session) {
 //     entrega (el clasificador por si solo no alcanza: ya paso un "entregado"
 //     por paso del tiempo);
 //  4) el resto se aplica.
+// Recompra: el pedido anterior ya termino y el cliente vuelve a querer comprar.
+const REPURCHASE_FROM = ['entregado', 'devolucion'];
+const BUY_INTENT_STAGES = ['interesado', 'negociando', 'escribir_mas_tarde', 'vendido', 'vendido_fecha_futura'];
+const REBUY_RE = /\b(otro|otra|otros|otras) (frasco|frascos|pote|potes|pedido|mas)\b|\bvolver a (comprar|pedir)\b|\b(quiero|quisiera|deseo|necesito) (pedir|comprar|encargar|otro|otra|mas)\b|\bnuevo pedido\b|\b(comprar|pedir|encargar)\b.*\b(de nuevo|otra vez|nuevamente)\b|\b(de nuevo|otra vez|nuevamente)\b.*\b(comprar|pedir|encargar)\b/;
+
+// Devuelve 'recomprando' si corresponde mover el chat ahi, o null.
+function stageForRepurchase(session, classifierStage) {
+  if (!REPURCHASE_FROM.includes(session?.stage)) return null;
+  if (BUY_INTENT_STAGES.includes(classifierStage)) return 'recomprando';
+  return REBUY_RE.test(foldText(lastUserText(session))) ? 'recomprando' : null;
+}
+
 function isAllowedClassifierTransition(session, nextStage) {
   if (!isAllowedAutoTransition(session?.stage, nextStage)) return false;
   if (hasDropanasLink(session) && LOGISTIC_OWNED_STAGES.includes(nextStage)) return false;
@@ -181,6 +193,9 @@ function stageGuessedWithoutGuide(session) {
 
 module.exports = {
   NEEDS_GUIDE_STAGES,
+  REPURCHASE_FROM,
+  stageForRepurchase,
+  lastUserText,
   classifierStageWithoutGuide,
   stageGuessedWithoutGuide,
   LOGISTIC_OWNED_STAGES,

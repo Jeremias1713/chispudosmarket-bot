@@ -90,6 +90,8 @@ function selectSessions(sessions, now = Date.now()) {
   return (sessions || []).filter((s) => {
     if (!s?.phone || !hasDropanasLink(s)) return false;
     if (s.stage === 'devolucion') return false;
+    // Recompra en curso: el pedido vinculado es el anterior, ya terminado.
+    if (s.stage === 'recomprando') return false;
     if (s.stage === 'entregado') {
       const at = Date.parse(s.stageUpdatedAt || s.updatedAt || '');
       return Number.isFinite(at) && now - at <= DELIVERED_LOOKBACK_MS;
