@@ -52,7 +52,7 @@ const prepay = require('./prepayShipping');
 const calendar = require('./calendar');
 const orderConfirm = require('./orderConfirm');
 const lastNotice = require('./lastNotice');
-const { SOLD_STAGES, isAllowedAutoTransition, isAllowedClassifierTransition, logisticRank, classifierStageWithoutGuide } = require('./stageRules');
+const { SOLD_STAGES, isAllowedAutoTransition, isAllowedClassifierTransition, logisticRank, classifierStageWithoutGuide, stageForRepurchase } = require('./stageRules');
 const dropanasOrderAutomation = require('./dropanasOrderAutomation');
 
 const SPLIT_GAP_MIN_MS = parseInt(process.env.SPLIT_GAP_MIN_MS || '6000', 10);
@@ -754,7 +754,7 @@ function lastKnownCloseSummary(session, history) {
 // contaba en las metricas.
 function isRepurchaseClose({ orderClosed, closingReal, session, history, reply }) {
   if (!orderClosed || !closingReal) return false;
-  const previousFinished = logisticRank(session.stage) >= 2 || ['entregado', 'devolucion'].includes(session.stage);
+  const previousFinished = logisticRank(session.stage) >= 2 || ['entregado', 'devolucion', 'recomprando'].includes(session.stage);
   if (!previousFinished) return false;
   const last = lastKnownCloseSummary(session, history);
   return !last || normalizeCloseSummary(last) !== normalizeCloseSummary(reply);
@@ -1206,6 +1206,25 @@ async function processReply(from) {
             stageChangeAllowed = false;
             console.log(`flow: clasificador propuso ${classification.stage} para ${from} pero faltan datos (${stillMissing.join(', ')}); no se mueve la etapa`);
           }
+        }
+        // Recompra: el pedido anterior termino y el cliente vuelve a querer
+        // comprar. Queda en "recomprando" (visible en el panel) hasta que el
+        // bot cierre la venta nueva (isRepurchaseClose la pasa a vendido).
+        if (current.stage === 'recomprando') stageChangeAllowed = false;
+        const rebuy = stageForRepurchase(current, classification.stage);
+        if (rebuy) {
+          stageChangeAllowed = false;
+          Object.assign(classPatch, {
+            stage: rebuy,
+            stageLocked: false,
+            stageSource: 'recompra',
+            stageUpdatedAt: new Date().toISOString(),
+            stageReason: 'El cliente quiere volver a comprar (su pedido anterior ya termino)',
+          });
+          try {
+            const p = push.notifyAdmin('Recompra', `${current.card?.nombre || current.name || 'Un cliente'} quiere volver a comprar.`);
+            if (p && p.catch) p.catch(() => {});
+          } catch (err) { /* push opcional */ }
         }
         if (stageChangeAllowed) {
           classPatch.stage = classification.stage;
