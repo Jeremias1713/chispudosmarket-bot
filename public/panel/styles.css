@@ -90,6 +90,7 @@
   --stage-devolucion-soft: #FFE4E6;        --stage-devolucion-strong: #9F1239;
   --stage-necesita-atencion-soft: #FEE2E2; --stage-necesita-atencion-strong: #B91C1C;
   --stage-perdido-soft: #E7E9F0;           --stage-perdido-strong: #7C819E;
+  --stage-recomprando-soft: #FAE8FF;       --stage-recomprando-strong: #A21CAF;
 
   --radius-shell: 28px;
   --radius-card: 18px;
@@ -439,6 +440,7 @@ code {
 .badge[data-stage="pendiente_devolucion"] { background: #FFE4E6; color: #9F1239; }
 .badge[data-stage="necesita_atencion"] { background: var(--stage-necesita-atencion-soft); color: var(--stage-necesita-atencion-strong); }
 .badge[data-stage="perdido"]           { background: var(--stage-perdido-soft);           color: var(--stage-perdido-strong); }
+.badge[data-stage="recomprando"]       { background: var(--stage-recomprando-soft);       color: var(--stage-recomprando-strong); }
 
 /* Selector de etapa en el encabezado del chat */
 .stage-picker { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
@@ -1826,6 +1828,7 @@ input:focus, textarea:focus, select:focus { border-color: var(--view); }
 .kcol[data-stage="devolucion"] .kcol-head        { border-bottom-color: var(--stage-devolucion-strong); }
 .kcol[data-stage="necesita_atencion"] .kcol-head { border-bottom-color: var(--stage-necesita-atencion-strong); }
 .kcol[data-stage="perdido"] .kcol-head           { border-bottom-color: var(--stage-perdido-strong); }
+.kcol[data-stage="recomprando"] .kcol-head       { border-bottom-color: var(--stage-recomprando-strong); }
 .kcol.is-over { border-color: var(--view); background: var(--view-soft); }
 
 /* El acordeón de Configuración: la cabecera abierta se tiñe apenas, para que
