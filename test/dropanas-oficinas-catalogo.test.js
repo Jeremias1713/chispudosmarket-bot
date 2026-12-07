@@ -79,3 +79,23 @@ test('la lista buena queda en cache: no se vuelve a consultar en cada apertura',
   await automation.searchOffices('valencia', 25);
   assert.equal(calls, 1);
 });
+
+// Bug real: /oficinas viene paginado y solo se leia la primera pagina (faltaba
+// por ejemplo la oficina de la Av. Michelena en Maracay).
+test('lee todas las paginas de oficinas', async () => {
+  const pages = {
+    1: [{ id: 10, nombre: 'Tealca Maracay Centro', ciudad: 'Maracay', estado: 'Aragua' }],
+    2: [{ id: 11, nombre: 'Tealca Av. Michelena', ciudad: 'Maracay', estado: 'Aragua', direccion: 'Avenida Michelena' }],
+  };
+  axios.get = async (url, options) => {
+    calls += 1;
+    const page = options.params.page;
+    return {
+      headers: { 'x-dropanas-mode': 'live' },
+      data: { data: pages[page], links: { next: page < 2 ? 'x' : null }, meta: { current_page: page, last_page: 2, per_page: 100, total: 2 } },
+    };
+  };
+  const result = await automation.searchOffices('michelena', 25);
+  assert.deepEqual(result.offices.map((o) => o.id), [11]);
+  assert.equal(calls, 2);
+});
