@@ -2498,10 +2498,71 @@ input:focus, textarea:focus, select:focus { border-color: var(--view); }
 .dp-edit-actions .do-edit-msg { color: var(--danger, #b42318); }
 @media (max-width: 640px) { .dp-edit-item { grid-template-columns: 1fr 60px 100px 34px; } }
 
-/* Boton "Enviar a DroPanas" dentro del chat */
+/* Boton "Enviar a DroPanas" dentro del chat: el formulario se abre en un
+   panel lateral (en el celular, a pantalla completa) para no tapar el chat. */
 .dropanas-bar { flex-wrap: wrap; }
-.dp-chat-order { flex-basis: 100%; display: flex; flex-direction: column; gap: 8px; }
-.dp-chat-order[hidden] { display: none; }
+.dp-chat-order { display: flex; flex-direction: column; gap: var(--s3); }
+
+.dp-drawer { position: fixed; inset: 0; z-index: 90; }
+.dp-drawer[hidden] { display: none; }
+.dp-drawer-backdrop { position: absolute; inset: 0; background: rgba(15, 15, 35, .38); }
+.dp-drawer-sheet {
+  position: absolute; top: 0; right: 0; bottom: 0;
+  width: min(520px, 100vw);
+  display: flex; flex-direction: column;
+  background: var(--surface);
+  box-shadow: -16px 0 40px rgba(15, 15, 35, .18);
+  animation: dp-slide-in .22s cubic-bezier(.22, 1, .36, 1);
+}
+@keyframes dp-slide-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes dp-rise-in { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.dp-drawer-head {
+  display: flex; align-items: center; gap: var(--s3);
+  padding: var(--s4);
+  padding-top: calc(var(--s4) + env(safe-area-inset-top));
+  border-bottom: 1px solid var(--border);
+}
+.dp-drawer-titles { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.dp-drawer-head h3 { margin: 0; font-size: 16px; }
+.dp-drawer-sub { font-size: 12px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dp-drawer-close {
+  width: 36px; height: 36px; flex-shrink: 0;
+  border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface); color: var(--text); font-size: 16px; cursor: pointer;
+}
+.dp-drawer-close:hover { background: var(--surface-soft); }
+.dp-drawer-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: var(--s4); }
+body.dp-drawer-open { overflow: hidden; }
+
+/* En PC la ficha del chat (guia, monto, nota, DroPanas...) tampoco puede
+   comerse los mensajes: como mucho 40% del alto, con su propio scroll. */
+@media (min-width: 769px) {
+  .chat-tools { max-height: 40vh; overflow-y: auto; border-bottom: 1px solid var(--border); }
+}
+
+/* Dentro del panel el formulario ocupa todo el ancho y los botones quedan
+   fijos abajo, siempre a la vista aunque la lista sea larga. */
+.dp-drawer .dp-order-edit { margin-top: 0; padding: 0; border: none; background: none; gap: var(--s3); }
+.dp-drawer .dp-edit-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dp-drawer .dp-edit-actions {
+  position: sticky; bottom: calc(-1 * var(--s4));
+  margin: 0 calc(-1 * var(--s4)) calc(-1 * var(--s4));
+  padding: var(--s3) var(--s4) calc(var(--s3) + env(safe-area-inset-bottom));
+  background: var(--surface); border-top: 1px solid var(--border);
+}
+.dp-drawer .dp-edit-actions .btn { flex: 1 1 140px; justify-content: center; }
+.dp-drawer .dp-edit-actions .do-edit-msg { flex-basis: 100%; }
+.dp-drawer .do-edit-office { width: 100%; }
+
+@media (max-width: 640px) {
+  .dp-drawer-sheet { width: 100vw; box-shadow: none; animation-name: dp-rise-in; }
+  .dp-drawer .dp-edit-grid { grid-template-columns: 1fr; }
+  /* Producto en su propia linea; abajo cantidad, total y quitar. */
+  .dp-drawer .dp-edit-item { grid-template-columns: 72px minmax(0, 1fr) 40px; }
+  .dp-drawer .dp-edit-item .do-edit-product { grid-column: 1 / -1; }
+  /* 16px evita que el iPhone haga zoom al tocar un campo. */
+  .dp-drawer input, .dp-drawer select { font-size: 16px; padding: 10px; }
+}
 .dp-edit-agency { color: var(--text-2, #555); }
 .do-edit-remove { padding: 2px 8px; }
 
