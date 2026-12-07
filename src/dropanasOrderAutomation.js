@@ -517,6 +517,12 @@ function describeApiError(error) {
 }
 
 async function apiGet(endpoint, config, params) {
+  const body = await apiGetBody(endpoint, config, params);
+  return body?.data ?? body;
+}
+
+// Igual que apiGet pero devuelve la respuesta entera (con links/meta de la paginacion).
+async function apiGetBody(endpoint, config, params) {
   let response;
   try {
     response = await axios.get(`${config.baseUrl}/${endpoint}`, {
@@ -528,7 +534,27 @@ async function apiGet(endpoint, config, params) {
   }
   const mode = String(response.headers['x-dropanas-mode'] || '').toLowerCase();
   if (mode !== config.tokenMode) throw new Error(`Modo DroPanas inesperado: ${mode || 'sin identificar'}`);
-  return response.data?.data ?? response.data;
+  return response.data;
+}
+
+// Bug real: GET /oficinas viene paginado (data + links + meta, como el resto de
+// la API de DroPanas) y antes solo se leia la PRIMERA pagina, asi que muchas
+// oficinas Tealca (por ejemplo la de la Av. Michelena en Maracay) nunca
+// aparecian en "Subir pedidos". Ahora se recorren todas las paginas.
+const OFFICE_MAX_PAGES = 60;
+
+async function fetchAllOffices(config) {
+  const byId = new Map();
+  for (let page = 1; page <= OFFICE_MAX_PAGES; page += 1) {
+    const body = await apiGetBody('oficinas', config, { carrier: 'tealca', per_page: 100, page });
+    const data = Array.isArray(body?.data) ? body.data : Array.isArray(body) ? body : [];
+    for (const row of data) if (row && row.id != null && !byId.has(String(row.id))) byId.set(String(row.id), row);
+    const meta = body?.meta || {};
+    const lastPage = Number(meta.last_page);
+    const more = Number.isFinite(lastPage) && lastPage > 0 ? page < lastPage : Boolean(body?.links?.next);
+    if (!more || !data.length) break;
+  }
+  return [...byId.values()];
 }
 
 function readSavedOffices() {
@@ -558,8 +584,7 @@ async function officeCatalog(config = dropanasApi.configFromEnv(), { force = fal
     let lastError = null;
     for (let attempt = 0; attempt < 2; attempt += 1) {
       try {
-        const data = await apiGet('oficinas', slowConfig, { carrier: 'tealca' });
-        const rows = (Array.isArray(data) ? data : []).filter((row) => row && row.id != null);
+        const rows = await fetchAllOffices(slowConfig);
         if (rows.length) {
           saveOffices(rows);
           const value = { rows, warning: null, source: 'dropanas' };
