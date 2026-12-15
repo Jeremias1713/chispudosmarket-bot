@@ -2226,7 +2226,7 @@ router.post('/api/simulator/location', async (req, res) => {
 // Junta lo que no esta en el codigo (y por lo tanto se puede perder si el
 // servicio se reinicia sin disco persistente): conversaciones, catalogo,
 // cupones y configuracion. Se descarga como un solo JSON desde el panel.
-router.get('/api/backup', (_req, res) => {
+function buildBackup() {
   const safe = (fn, fallback) => {
     try {
       return fn();
@@ -2234,7 +2234,7 @@ router.get('/api/backup', (_req, res) => {
       return fallback;
     }
   };
-  const backup = {
+  return {
     generatedAt: new Date().toISOString(),
     sessions: listSessions(),
     products: catalog.listProducts(),
@@ -2245,6 +2245,10 @@ router.get('/api/backup', (_req, res) => {
     broadcasts: safe(() => broadcasts.listRuns(), []),
     pushSubscriptions: safe(() => push.listSubscriptions(), []),
   };
+}
+
+router.get('/api/backup', (_req, res) => {
+  const backup = buildBackup();
   const filename = `chispudos-backup-${new Date().toISOString().slice(0, 10)}.json`;
   res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
   res.json(backup);
@@ -2296,6 +2300,8 @@ router.get('/api/export.csv', (_req, res) => {
 // para el resto del bot, que sigue siendo el router) para poder probar la
 // validacion de settings numericos directo, sin armar un request HTTP real.
 router.validateNumericSettings = validateNumericSettings;
+// Mismo contenido que "Descargar copia" del panel, para la API con clave (backupApi.js).
+router.buildBackup = buildBackup;
 // FASE 1 (H29): idem para probar el limite de intentos de /panel/login sin
 // tener que mandarle 5 requests HTTP reales con credenciales falsas.
 router._testLoginRateLimit = { loginRateLimit, registerFailedLogin, clearFailedLogins, loginAttemptsByIp };

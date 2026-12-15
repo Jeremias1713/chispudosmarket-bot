@@ -273,6 +273,9 @@ app.post('/dropanas/webhook', (req, res) => {
 app.use('/media', express.static(MEDIA_DIR));
 
 app.use('/panel', panelRouter);
+// API con clave para bajar la copia de seguridad sin entrar al panel (apagada
+// hasta que se defina BACKUP_API_TOKEN en Render). Ver src/web/backupApi.js.
+app.use('/api/v1', require('./web/backupApi').createBackupApi({ buildBackup: panelRouter.buildBackup }));
 app.use('/', siteRouter);
 
 app.get('/health', (_req, res) => {
